@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Normalized vision-model inference benchmarks and test methodology for AMD Radeon AI Pro R9700S.">
+  <title>Vision inference on AMD Radeon AI Pro R9700S</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="benchmark-data.js"></script>
+  <script defer src="charts.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Vision inference on AMD Radeon AI Pro R9700S</h1>
+    <p>18 pretrained model variants · FP32 · Batch size 1 · December 2026</p>
+    <nav aria-label="On this page">
+      <a href="#results">Results</a>
+      <a href="#platform">Platform and software</a>
+      <a href="#method">Method</a>
+      <a href="#checkpoints">Checkpoints</a>
+    </nav>
+  </header>
+
+  <section id="results" aria-labelledby="results-title">
+    <h2 id="results-title">Normalized performance</h2>
+    <div class="chart-controls">
+      <label for="metric">Metric</label>
+      <select id="metric">
+        <option value="p50">Median forward latency (p50)</option>
+        <option value="p95">Tail forward latency (p95)</option>
+        <option value="throughput">Throughput</option>
+        <option value="memory">Peak allocated GPU memory</option>
+      </select>
+    </div>
+    <p id="chart-note"></p>
+    <div id="charts" aria-live="polite"></div>
+    <noscript><p>Enable JavaScript to display the normalized charts.</p></noscript>
+    <ul class="findings">
+      <li><strong>Detection.</strong> D-FINE led median latency at each tested size tier. D-FINE and DEIMv2 shared a 640 × 640 input size. DEIMv2-S had the lowest peak allocated GPU memory among detectors.</li>
+      <li><strong>Classification.</strong> EVA-02-Tiny set the median latency baseline. EVA-02-Base used a larger input than EVA-02-Tiny, so their gap reflects the tested model and resolution together.</li>
+      <li><strong>Embeddings.</strong> DINOv3 ViT-S/16 led the three distilled encoders on median latency. All three used the same resolution and returned pooled embeddings.</li>
+    </ul>
+  </section>
+
+  <section id="platform" aria-labelledby="platform-title">
+    <h2 id="platform-title">Platform and software stack</h2>
+    <dl class="specs">
+      <dt>Accelerator</dt><dd>AMD Radeon AI Pro R9700S, RDNA 4, <code>gfx1201</code>, 32 GB GDDR6 per card. The node exposed two cards. Each run used one GPU. <a href="https://www.amd.com/en/products/graphics/workstations/radeon-ai-pro/ai-9000-series/amd-radeon-ai-pro-r9700s.html">Product specifications</a> · <a href="https://rocm.docs.amd.com/en/docs-10.0.0/reference/gpu-specs.html">GPU architecture reference</a></dd>
+      <dt>Host and scheduling</dt><dd>AMD EPYC 9755 host CPU, x86-64 Linux, kernel <code>5.14.0-611.47.1.el9_7.x86_64</code>. Exclusive Slurm node allocations, with <code>OMP_NUM_THREADS=4</code>.</dd>
+      <dt>ROCm and HIP</dt><dd>ROCk kernel module 6.19.4, ROCm 7.2.2 shared libraries, and the GCC 14.3.0 C++ runtime. The PyTorch build reported HIP <code>7.2.53211-e1a6bc5663</code>.</dd>
+      <dt>Python and framework</dt><dd>Python 3.12.13 in a virtual environment layered over the lab’s ROCm Python. PyTorch <code>2.9.1+rocm7.2.1.lw.gitff65f5bc</code> and Torchvision <code>0.24.0+rocm7.2.1.gitb919bd0c</code>.</dd>
+      <dt>Model libraries</dt><dd>RF-DETR 1.13.1, Transformers 4.57.1, timm 1.0.32, and safetensors 0.8.0. DEIMv2 used the upstream PyTorch implementation at the pinned revision below.</dd>
+    </dl>
+  </section>
+
+  <section id="method" aria-labelledby="method-title">
+    <h2 id="method-title">Benchmark method</h2>
+    <ol>
+      <li>Stage the published pretrained weights before the timed runs. Use an isolated process per model and verify ROCm GPU compute with a matrix multiplication.</li>
+      <li>Run PyTorch in eager evaluation and inference mode with FP32 and batch size 1. Create a fixed-seed synthetic RGB tensor at each checkpoint’s native test resolution and keep it resident on the GPU.</li>
+      <li>Run 10 warmup forwards. Check that the selected output tensors have the expected batch dimension and finite values. Synchronize before timing.</li>
+      <li>Time 50 sequential forward passes, synchronizing the GPU after each pass. Compute the median and the nearest-rank 95th percentile from the elapsed wall-clock samples. Compute batch-one throughput from total timed duration and track peak PyTorch GPU tensor allocation during the timed phase.</li>
+      <li>Normalize each metric within its task. Divide each latency or memory measurement by the lowest measurement in that task and each throughput measurement by the highest throughput in that task. Round the published ratios to two decimals.</li>
+    </ol>
+    <p>The timings cover model forward execution, including Python dispatch and GPU synchronization. Image decoding, preprocessing, host-to-device transfers, and detection postprocessing were outside the timed interval. Peak allocation is PyTorch’s tracked tensor allocation, which differs from total device memory use.</p>
+    <p>The ratios describe the tested checkpoints, input shapes, and software implementations. The benchmark did not evaluate prediction accuracy, pipeline latency, multi-GPU scaling, or variation across repeated jobs.</p>
+  </section>
+
+  <section id="checkpoints" aria-labelledby="checkpoints-title">
+    <h2 id="checkpoints-title">Model implementations and checkpoints</h2>
+    <ul>
+      <li><a href="https://github.com/roboflow/rf-detr">RF-DETR</a> used the native Roboflow implementation and COCO checkpoints. The Large variant used the 2026 Large checkpoint.</li>
+      <li><a href="https://github.com/Peterande/D-FINE">D-FINE</a> used the Transformers implementations of the COCO checkpoints.</li>
+      <li><a href="https://github.com/Intellindust-AI-Lab/DEIMv2/tree/bb2376066a688acf22d3b267aec7bf36a9174cf7">DEIMv2</a> used the native backbone, encoder, and decoder with published COCO weights. The loader supplied two non-trainable decoder constants from the upstream constructor and checkpoint configuration, then loaded the remaining state strictly.</li>
+      <li><a href="https://github.com/facebookresearch/dinov3">DINOv3</a>, <a href="https://github.com/baaivision/EVA">EVA-02</a>, and <a href="https://github.com/microsoft/Swin-Transformer">Swin Transformer V2</a> used their timm implementations and published checkpoint conversions. EVA-02 and Swin V2 produced classifier logits.</li>
+    </ul>
+    <details>
+      <summary>Exact checkpoint references and input shapes</summary>
+      <table>
+        <thead><tr><th scope="col">Model</th><th scope="col">Input</th><th scope="col">Checkpoint</th></tr></thead>
+        <tbody id="checkpoint-rows"></tbody>
+      </table>
+    </details>
+  </section>
+</main>
+</body>
+</html>

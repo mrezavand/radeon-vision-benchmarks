@@ -1,0 +1,45 @@
+:root {
+  color-scheme: light;
+  --ink: #172433;
+  --secondary: #46596c;
+  --accent: #145986;
+  --track: #e8eff4;
+  --rule: #ccd9e2;
+  font-family: system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--ink); line-height: 1.55; }
+main { max-width: 62rem; margin-inline: auto; padding: 2rem clamp(1rem, 4vw, 2.5rem) 4rem; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.12; max-width: 19ch; }
+header p { color: var(--secondary); margin-top: .75rem; }
+a { color: var(--accent); text-underline-offset: .15em; }
+nav { display: flex; flex-wrap: wrap; gap: .45rem 1.2rem; margin-top: 1.05rem; }
+main > section { margin-top: 2rem; border-top: 1px solid var(--rule); padding-top: 1.45rem; }
+h2 { font-size: 1.4rem; margin-bottom: .6rem; }
+h3 { font-size: 1rem; margin-top: .9rem; }
+p + p { margin-top: .65rem; }
+ul, ol { padding-left: 1.25rem; }
+li + li { margin-top: .45rem; }
+.chart-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+select { max-width: 100%; padding: .35rem; font: inherit; color: inherit; background: #fff; border: 1px solid var(--rule); }
+#chart-note { margin-top: .45rem; color: var(--secondary); }
+.chart-row { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 3.5rem; align-items: center; gap: .55rem; min-height: 1.65rem; }
+.shape { color: var(--secondary); font-size: .79rem; white-space: nowrap; }
+.track { height: .7rem; background: var(--track); }
+.bar { display: block; height: 100%; background: var(--accent); }
+.axis { display: flex; justify-content: space-between; color: var(--secondary); font-size: .76rem; }
+.value { text-align: right; font-variant-numeric: tabular-nums; }
+.specs { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: .65rem 1rem; }
+dt { font-weight: 650; }
+dd { margin: 0; overflow-wrap: anywhere; }
+code { overflow-wrap: anywhere; }
+summary { cursor: pointer; color: var(--accent); }
+table { border-collapse: collapse; width: 100%; margin-top: .6rem; }
+th, td { padding: .4rem; border-bottom: 1px solid var(--rule); text-align: left; }
+@media (max-width: 570px) {
+  .chart-row { grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr) 3.3rem; gap: .35rem; }
+  .shape { display: block; }
+  .specs { grid-template-columns: 1fr; gap: .2rem; }
+  dd + dt { margin-top: .5rem; }
+}
